@@ -101,6 +101,8 @@ merged, super and the logical partitions in it are not flashed.
 ### Other features
 
 - Reboot to system, recovery, fastboot, bootloader or EDL, and switch slots
+- A pinyin keyboard, so Chinese is typed in the recovery itself, with pages of
+  candidates to turn through
 - Light and dark themes
 - 15 languages: 简体中文, 繁體中文, English, Türkçe, Русский, Українська, Español,
   Português (Brasil), Bahasa Indonesia, Tiếng Việt, Deutsch, Français, Italiano,

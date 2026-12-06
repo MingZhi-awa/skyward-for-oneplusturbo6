@@ -87,6 +87,7 @@ Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 ### 其他功能
 
 - 重启到系统、recovery、fastboot、bootloader 和 EDL，切换启动槽位
+- 键盘带拼音输入，中文在 recovery 里就能直接打（候选字可翻页）
 - 浅色和深色模式
 - 15 种语言：简体中文、繁體中文、English、Türkçe、Русский、Українська、Español、Português (Brasil)、Bahasa Indonesia、Tiếng Việt、Deutsch、Français、Italiano、Polski 和日本語。系统语言在这些语言之中时，Skyward 启动后使用系统语言，其他情况使用英文
 
