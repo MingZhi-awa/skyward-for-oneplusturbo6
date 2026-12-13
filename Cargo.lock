@@ -2465,7 +2465,6 @@ dependencies = [
  "hex",
  "libc",
  "procfs",
- "skyward-ai",
  "skyward-backup",
  "skyward-binder",
  "skyward-block",
@@ -2488,16 +2487,6 @@ dependencies = [
  "ureq",
  "zip 8.6.0",
  "zstd",
-]
-
-[[package]]
-name = "skyward-ai"
-version = "0.5.3"
-dependencies = [
- "anyhow",
- "serde",
- "serde_json",
- "ureq",
 ]
 
 [[package]]
@@ -2799,7 +2788,6 @@ dependencies = [
  "quote",
  "serde",
  "serde_json",
- "skyward-ai",
  "skyward-info",
  "skyward-install",
  "skyward-net",

@@ -61,22 +61,6 @@ impl App {
                 self.state.follow_system_zone.toggle();
                 self.refresh();
             }
-            // The chat's own switches are the settings it is asked with,
-            // which are kept with the rest once the page is left.
-            Action::Toggle(switch @ (Switch::Thinking | Switch::WebSearch | Switch::ReadLinks)) => {
-                let ai = &mut self.state.chat.ai;
-                match switch {
-                    Switch::Thinking => ai.thinking = !ai.thinking,
-                    Switch::WebSearch => ai.web_search = !ai.web_search,
-                    Switch::ReadLinks => ai.read_links = !ai.read_links,
-                    _ => unreachable!("the switch is turned above"),
-                }
-                self.refresh();
-            }
-            Action::Toggle(Switch::ShowKey) => {
-                self.state.show_key = !self.state.show_key;
-                self.refresh();
-            }
             Action::Toggle(switch) => {
                 let on = match switch {
                     Switch::Vibrate => &mut self.state.vibrate,
@@ -86,12 +70,7 @@ impl App {
                     Switch::Signature => &mut self.state.check_signature,
                     Switch::KeepRecovery => &mut self.state.keep_recovery,
                     Switch::ShowPassword => &mut self.state.show_password,
-                    Switch::Wlan
-                    | Switch::SystemTimeZone
-                    | Switch::ShowKey
-                    | Switch::Thinking
-                    | Switch::WebSearch
-                    | Switch::ReadLinks => unreachable!("the switch is turned above"),
+                    Switch::Wlan | Switch::SystemTimeZone => unreachable!("the switch is turned above"),
                 };
                 *on = !*on;
                 let now_on = *on;
@@ -334,39 +313,7 @@ impl App {
                 self.state.next_slot = Some(slot);
                 self.refresh();
             }
-            Action::Ask => {
-                let asked = self.state.chat.draft.trim().to_string();
-                // Nothing to ask with, nothing asked, or an answer being
-                // written already: the page says which, where it has words
-                // for it.
-                if !self.state.chat.can_ask(&asked) {
-                    let chat = &self.state.chat;
-                    let why = match (chat.ai.ready(), chat.writing.is_some()) {
-                        (false, _) => Some(l.pick(texts::ai::NO_KEY)),
-                        (_, true) => Some(l.pick(texts::ai::ANSWERING)),
-                        _ => None,
-                    };
-                    if let Some(why) = why {
-                        self.say(why, now);
-                    }
-                    return Vec::new();
-                }
-                let chat = &mut self.state.chat;
-                let history = chat.history(&asked);
-                let ai = chat.ai.clone();
-                let title = chat.first();
-                chat.draft.clear();
-                chat.writing = Some(Talk { asked, steps: Vec::new(), said: String::new(), cites: Vec::new(), calls: None, why: None });
-                self.edits += 1;
-                self.refresh();
-                return vec![Effect::Ask { ai, history, title }];
-            }
-            Action::StopAsking => return vec![Effect::StopAsking],
             Action::Type(cap) => {
-                // Letters are spelled as Chinese first, where the keyboard
-                // is set to; what the input method does not take, the page
-                // types as it always did.
-                let Some(cap) = self.through_ime(cap) else { return Vec::new() };
                 return match self.screen() {
                     Screen::Terminal => self.term_typed(cap),
                     Screen::Editor => {
@@ -538,12 +485,6 @@ impl App {
                     self.refresh();
                 }
             }
-            Action::Focus(field) => {
-                if self.state.chat.field != field {
-                    self.state.chat.field = field;
-                    self.refresh();
-                }
-            }
             Action::ChooseSecurity => {
                 self.state.adding.as_mut().expect("the protection is on the page that adds a network").choosing = true;
                 // The page draws the row held down while its list is open.
@@ -565,19 +506,6 @@ impl App {
                 if let Some(a) = self.state.adding.as_mut() {
                     a.choosing = false;
                 }
-                self.state.chat.effort_open = false;
-                self.refresh();
-            }
-            Action::ChooseEffort => {
-                self.state.chat.effort_open = true;
-                // The page draws the row held down while its list is open.
-                self.row_press = None;
-                self.row_art = None;
-                self.refresh();
-            }
-            Action::PickEffort(effort) => {
-                self.state.chat.ai.effort = effort;
-                self.state.chat.effort_open = false;
                 self.refresh();
             }
             // Asking takes a network, which the WLAN page joins.
@@ -674,16 +602,6 @@ impl App {
             Screen::Search => &mut self.state.search,
             Screen::Decrypt => &mut self.state.code,
             Screen::Rename => &mut self.state.new_name,
-            Screen::Ai => &mut self.state.chat.draft,
-            Screen::AiSetup => {
-                let field = self.state.chat.field;
-                let ai = &mut self.state.chat.ai;
-                match field {
-                    AiField::Address => &mut ai.base_url,
-                    AiField::Model => &mut ai.model,
-                    AiField::Key => &mut ai.api_key,
-                }
-            }
             Screen::WlanPassword => &mut self.state.password,
             Screen::WlanAdd => {
                 let a = self.state.adding.as_mut().expect("the page adds a network");
@@ -696,50 +614,9 @@ impl App {
         }
     }
 
-    /// A key given to the input method first: the key that picks what the
-    /// letters spell turns it from one language to the other and forgets
-    /// what was spelled, letters spell Chinese while it is set to, backspace
-    /// takes back a letter before it takes back a character, and a
-    /// character of the row over the keys goes to the page as the key of
-    /// that character would. Anything the input method does not take is
-    /// handed back for the page to do with.
-    fn through_ime(&mut self, cap: Cap) -> Option<Cap> {
-        let letters = matches!(self.state.layer, Layer::Letters | Layer::Shifted);
-        match cap {
-            Cap::Ime => {
-                self.state.ime.chinese = !self.state.ime.chinese;
-                self.state.ime.picked();
-            }
-            Cap::Turn => self.state.ime.turn(),
-            Cap::Candidate(i) => {
-                let ch = self.state.ime.cand(i)?;
-                self.state.ime.picked();
-                self.refresh_dock();
-                return Some(Cap::Char(ch));
-            }
-            Cap::Char(ch) if letters && self.state.ime.chinese => {
-                if !self.state.ime.type_letter(ch) {
-                    return Some(cap);
-                }
-            }
-            Cap::Backspace if self.state.ime.spelling() => self.state.ime.back(),
-            // The space bar takes the first character of what is spelled,
-            // and is a space where the letters spell no syllable at all.
-            Cap::Space if self.state.ime.spelling() => {
-                let first = self.state.ime.cand(0);
-                self.state.ime.picked();
-                self.refresh_dock();
-                return Some(first.map_or(Cap::Space, Cap::Char));
-            }
-            _ => return Some(cap),
-        }
-        self.refresh_dock();
-        None
-    }
-
-    /// A key of the on-screen keyboard, after the input method has had it:
-    /// a character or a space goes where the page types, Enter does what the
-    /// page makes of it, and the layer keys change the keyboard. A capital
+    /// A key of the on-screen keyboard: a character or a space goes where
+    /// the page types, Enter does what the page makes of it, and the layer
+    /// keys change the keyboard. A capital
     /// lasts one letter; return opens the first result of a search, and runs
     /// a terminal's command.
     fn type_key(&mut self, cap: Cap, now: u64) -> Vec<Effect> {
@@ -765,18 +642,12 @@ impl App {
                 self.state.layer = if self.state.layer == Layer::Shifted { Layer::Letters } else { Layer::Shifted };
             }
             Cap::Show(layer) => self.state.layer = layer,
-            // The input method took these before the page saw them.
-            Cap::Ime | Cap::Candidate(_) | Cap::Turn => {}
             Cap::Enter => match self.screen() {
                 Screen::Search => {
                     if let Some(first) = search::find_on(&self.state.search, l, |screen| self.state.offers(screen)).first() {
                         return self.act(Action::Open(first.screen), now);
                     }
                 }
-                Screen::Ai => return self.act(Action::Ask, now),
-                // The fields are the page's own: return types nothing more
-                // into the one it is on.
-                Screen::AiSetup => {}
                 Screen::Decrypt if self.state.code.is_empty() => self.say(l.pick(texts::toast::ENTER_LOCK), now),
                 Screen::Decrypt => {
                     let code = std::mem::take(&mut self.state.code);
@@ -1001,7 +872,7 @@ mod tests {
     use crate::app::testing::*;
 
     #[test]
-    fn search_finds_by_pinyin_typed_on_its_own_keyboard() {
+    fn search_finds_by_the_initials_of_its_pages() {
         let (f, i) = (fonts(), info());
         let mut app = opened(Screen::Search, &f, &i);
         type_text(&mut app, &f, &i, "bf");
