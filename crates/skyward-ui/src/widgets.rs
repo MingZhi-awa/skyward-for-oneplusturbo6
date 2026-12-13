@@ -310,6 +310,13 @@ pub fn status_bar(c: &mut Canvas, t: &Theme, f: &Fonts, bar: &Bar, ink: Rgba) {
         let (art, ox, oy) = battery(t, f, level, charging.is_some(), right, cy);
         c.lay(&art, ox, oy, 1.0);
         right -= m.dp(BATTERY_W_DP + BATTERY_CAP_DP);
+        // The level in figures beside the battery, which is what the bar is
+        // read for first; the marks that follow stand to their left.
+        let said = format!("{level}%");
+        let figures = c.text_width(&f.status, &said, m.status_px);
+        let x = right - m.dp(FIGURES_GAP_DP) - figures;
+        c.text(&f.status, &said, x, cy + m.status_px * 0.36, m.status_px, ink, None);
+        right = x - m.dp(FIGURES_GAP_DP);
     }
     // From the battery leftwards: the network's fan, the data partition's
     // lock, the slot's badge, the temperature, and leftmost, as the stock
@@ -574,6 +581,9 @@ const BOLT_W_DP: f32 = 8.0;
 const BOLT_H_DP: f32 = 20.0;
 const BATTERY_W_DP: f32 = 21.75;
 const BATTERY_CAP_DP: f32 = 1.3;
+
+/// Room between the level's figures and what stands beside them, in dp.
+const FIGURES_GAP_DP: f32 = 3.0;
 
 /// A piece of an outline from where the last one ended: a line to a point,
 /// or a cubic through two control points to one.
@@ -3039,14 +3049,17 @@ mod tests {
         let full = WlanMark { level: 3, receiving: true, sending: true, speed: "7.02".into(), unit: "KB/s" };
         let c = draw(full);
         let inked = |p: &[u8]| p[0] < 220;
-        let fan = ink_box(&c, Rect::new(920.0, 40.0, 49.0, 70.0), inked);
-        assert!((fan.0 - 930.0).abs() <= 1.0 && (fan.1 - 59.0).abs() <= 1.0 && (fan.3 - 95.0).abs() <= 1.0, "fan {fan:?}");
+        // The level's figures stand between the battery and the next mark,
+        // so every mark the stock bar sets left of the battery stands 110
+        // pixels further left: 30 dp of figures, 3 dp clear of each side.
+        let fan = ink_box(&c, Rect::new(810.0, 40.0, 49.0, 70.0), inked);
+        assert!((fan.0 - 820.0).abs() <= 1.0 && (fan.1 - 59.0).abs() <= 1.0 && (fan.3 - 95.0).abs() <= 1.0, "fan {fan:?}");
         for row in [85.0, 90.0] {
-            let arrow = ink_box(&c, Rect::new(965.0, row, 20.0, 1.0), |p| p[0] < 200);
-            assert!((arrow.0 - 970.0).abs() <= 1.0 && (arrow.2 - 980.0).abs() <= 1.0, "arrow row {row}: {arrow:?}");
+            let arrow = ink_box(&c, Rect::new(855.0, row, 20.0, 1.0), |p| p[0] < 200);
+            assert!((arrow.0 - 860.0).abs() <= 1.0 && (arrow.2 - 870.0).abs() <= 1.0, "arrow row {row}: {arrow:?}");
         }
-        let figures = ink_box(&c, Rect::new(840.0, 45.0, 85.0, 30.0), inked);
-        let unit = ink_box(&c, Rect::new(840.0, 76.0, 85.0, 24.0), inked);
+        let figures = ink_box(&c, Rect::new(730.0, 45.0, 85.0, 30.0), inked);
+        let unit = ink_box(&c, Rect::new(730.0, 76.0, 85.0, 24.0), inked);
         assert!((figures.1 - 54.0).abs() <= 1.0 && (figures.3 - 72.0).abs() <= 1.0, "figures {figures:?}");
         assert!((unit.1 - 80.0).abs() <= 1.0 && (unit.3 - 96.0).abs() <= 1.0, "unit {unit:?}");
         assert!((fan.0 - figures.2.max(unit.2) - 13.0).abs() <= 1.5, "the speed ends short of the fan: {figures:?} {unit:?}");
@@ -3055,10 +3068,10 @@ mod tests {
         let c = draw(WlanMark { level: 1, receiving: false, sending: false, speed: "0.00".into(), unit: "KB/s" });
         let dim = over(t.pal.battery.empty, t.pal.bg);
         let at = |x: u32, y: u32| Rgba::rgb(c.data[((y * 1200 + x) * 4) as usize], c.data[((y * 1200 + x) * 4 + 1) as usize], c.data[((y * 1200 + x) * 4 + 2) as usize]);
-        assert_eq!(at(954, 62), dim, "the outer arc");
-        assert_eq!(at(954, 75), dim, "the inner arc");
-        assert_eq!(at(954, 88), t.pal.status, "the slice");
-        assert_eq!((at(975, 84), at(975, 91)), (dim, dim), "the arrows");
+        assert_eq!(at(844, 62), dim, "the outer arc");
+        assert_eq!(at(844, 75), dim, "the inner arc");
+        assert_eq!(at(844, 88), t.pal.status, "the slice");
+        assert_eq!((at(865, 84), at(865, 91)), (dim, dim), "the arrows");
     }
 
     #[test]
@@ -3082,11 +3095,15 @@ mod tests {
                 _ => marks.push((x, x + 1)),
             }
         }
-        assert_eq!(marks.len(), 6, "speed, temperature, badge, lock, fan and battery: {marks:?}");
+        assert_eq!(marks.len(), 7, "speed, temperature, badge, lock, fan, the level's figures and the battery: {marks:?}");
         for k in 0..4 {
             let gap = marks[k + 1].0 - marks[k].1;
             assert!((gap as i32 - 13).abs() <= 1, "mark {k} stands 13 pixels short of the next: {marks:?}");
         }
+        // The figures stand 3 dp clear of the battery, nearer than the marks
+        // the stock bar sets, which are 13 pixels apart.
+        let between = marks[6].0 as i32 - marks[5].1 as i32;
+        assert!((between - 10).abs() <= 1, "the level's figures stand 3 dp left of the battery: {marks:?}");
     }
 
     #[test]
@@ -3472,3 +3489,4 @@ mod tests {
         }
     }
 }
+
