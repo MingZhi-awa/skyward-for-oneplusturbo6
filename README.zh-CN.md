@@ -80,6 +80,12 @@ Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 
 ![系统出了问题，可以先在这里修复](slides/zh-CN/out/13-tools.png)
 
+### 模块、应用和 KernelSU
+
+- **模块**：列出 `/data/adb/modules` 里的模块，读出各自的名称、版本、作者和说明，可停用、重启后移除，或取消这些标记。标记就是模块文件夹里那几个空文件，下次启动时由 root 方案读取
+- **应用**：列出 `/data/app` 里的应用，名称、包名、版本和占用空间由 apk 自己读出；可以清除数据（保留 apk），或卸载应用连同各用户的数据。卸载后系统下次启动会发现 apk 不在了，自行清理记录
+- **KernelSU**：把 SukiSU Nova 的内核模块装进 `init_boot`。按手机内核挑模块（android15-6.6、android16-6.12、android17-6.18 各带一份，压缩存放），用 ksuinit 顶替 `init`、原 init 改名 `init.real`、模块放在 ramdisk 根目录，写回前先把原厂镜像存进 Download
+
 ### 关于本机
 
 ![电池剩余容量和充电循环都能查看](slides/zh-CN/out/14-specs.png)

@@ -94,6 +94,20 @@ merged, super and the logical partitions in it are not flashed.
 
 ![When something breaks, fix it here first](slides/en/out/13-tools.png)
 
+### Modules, apps and KernelSU
+
+- **Modules**: the folders of `/data/adb/modules`, with the name, version,
+  author and description their `module.prop` gives, and the empty files
+  beside it that the next start reads as its orders: start, or be taken
+  away.
+- **Apps**: the folders of `/data/app`, each read from its own apk for the
+  name, package, version and size; its data cleared and the apk left, or
+  the whole application taken away.
+- **KernelSU**: SukiSU Nova's kernel module into `init_boot`, chosen for
+  the phone's kernel (android15-6.6, android16-6.12, android17-6.18, kept
+  compressed), with ksuinit in `init`'s place and the stock image kept in
+  Download before the patched one is written.
+
 ### About phone
 
 ![Check battery health and charge cycles](slides/en/out/14-specs.png)
