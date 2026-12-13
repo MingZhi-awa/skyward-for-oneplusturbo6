@@ -543,6 +543,9 @@ failed = "Không lưu được ảnh chụp màn hình: {why}"
 not_kept = "Không đưa được ảnh chụp màn hình đã giữ vào thư viện: {why}"
 
 [confirm]
+uninstall = "GỠ CÀI ĐẶT"
+clear_data = "XOÁ DỮ LIỆU"
+patch = "CÀI ĐẶT"
 install = "Trượt để cài"
 repair = "Trượt để sửa"
 change = "Trượt để đổi"
@@ -561,6 +564,9 @@ switch_and_reboot = "Trượt để chuyển và khởi động lại"
 remove = "Trượt để gỡ"
 
 [page]
+modules = "Mô-đun"
+applications = "Ứng dụng"
+root = "KernelSU"
 home = "Trang chủ"
 wlan = "Wi-Fi"
 decrypt = "Giải mã"
@@ -1381,4 +1387,33 @@ none = "Không có gì để cài ở đây"
 no_usb_drive = "Không có ổ USB"
 connect_usb_drive = "Kết nối ổ USB qua OTG để xem các tệp của nó tại đây."
 usb_drive_format = "Hãy dùng ổ USB định dạng FAT32 hoặc exFAT. {why}"
+
+
+[modules]
+none = "Root chưa cài mô-đun nào."
+removed = "sẽ bị xoá ở lần khởi động tới"
+off = "tắt"
+on = "bật"
+updated = "đang chờ cập nhật"
+data_closed = "Phân vùng dữ liệu chưa mở nên không thể đọc hay sửa mô-đun."
+enabled = "Chạy ở lần khởi động tới"
+take_away = "Sẽ bị xoá ở lần khởi động tới"
+
+[applications]
+none = "Phân vùng dữ liệu không có ứng dụng nào."
+data_closed = "Phân vùng dữ liệu chưa mở nên không thể đọc ứng dụng."
+uninstall = "Gỡ cài đặt"
+clear_data = "Xoá dữ liệu"
+
+[root]
+what = "KernelSU là một mô-đun nhân, được nạp bởi chương trình mà lần khởi động đầu chạy thay cho init. Mô-đun phải được biên dịch cho giao diện của nhân."
+kernel = "Nhân"
+module = "Mô-đun"
+slots = "Ảnh khởi động"
+patched = "đã vá bằng KernelSU"
+stock = "gốc"
+unknown_kmi = "nhân không có mô-đun nào được biên dịch ở đây"
+keeping = "Đang lưu ảnh gốc"
+writing = "Đang ghi ảnh đã vá"
+done = "KernelSU đã ở trong ảnh: lần khởi động tới sẽ chạy nó."
 

@@ -538,6 +538,9 @@ failed = "Tidak dapat menyimpan screenshot: {why}"
 not_kept = "Screenshot yang disimpan sementara tidak dapat masuk ke galeri: {why}"
 
 [confirm]
+uninstall = "UNINSTAL"
+clear_data = "HAPUS DATA"
+patch = "PASANG"
 install = "Geser untuk instal"
 repair = "Geser untuk perbaiki"
 change = "Geser untuk ubah"
@@ -556,6 +559,9 @@ switch_and_reboot = "Geser untuk beralih dan mulai ulang"
 remove = "Geser untuk hapus"
 
 [page]
+modules = "Modul"
+applications = "Aplikasi"
+root = "KernelSU"
 home = "Beranda"
 wlan = "Wi-Fi"
 decrypt = "Dekripsi"
@@ -1374,4 +1380,33 @@ none = "Tidak ada yang dapat diinstal di sini"
 no_usb_drive = "Tidak ada drive USB"
 connect_usb_drive = "Hubungkan drive USB melalui OTG untuk melihat filenya di sini."
 usb_drive_format = "Gunakan drive USB berformat FAT32 atau exFAT. {why}"
+
+
+[modules]
+none = "Root tidak memasang modul apa pun."
+removed = "dihapus saat boot berikutnya"
+off = "nonaktif"
+on = "aktif"
+updated = "pembaruan menunggu"
+data_closed = "Partisi data belum dibuka, jadi modul tidak dapat dibaca atau diubah."
+enabled = "Berjalan saat boot berikutnya"
+take_away = "Dihapus saat boot berikutnya"
+
+[applications]
+none = "Partisi data tidak berisi aplikasi."
+data_closed = "Partisi data belum dibuka, jadi aplikasi tidak dapat dibaca."
+uninstall = "Uninstal"
+clear_data = "Hapus data"
+
+[root]
+what = "KernelSU adalah modul kernel, dimuat oleh peluncur yang dijalankan saat boot pertama menggantikan init. Modul harus dibangun untuk antarmuka kernel."
+kernel = "Kernel"
+module = "Modul"
+slots = "Citra boot"
+patched = "ditambal dengan KernelSU"
+stock = "asli"
+unknown_kmi = "kernel yang tidak ada modulnya di sini"
+keeping = "Menyimpan citra asli"
+writing = "Menulis citra yang ditambal"
+done = "KernelSU ada di citra: boot berikutnya menjalankannya."
 

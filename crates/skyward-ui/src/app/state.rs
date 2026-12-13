@@ -193,6 +193,26 @@ pub struct State {
     pub skyward_job: Option<SkywardJob>,
     /// How fast data went over the network joined in the last second.
     pub traffic: Traffic,
+    /// The modules the root keeps, as the page last read them, or why it
+    /// could not.
+    pub modules: Option<Result<Vec<skyward_magisk::modules::Module>, String>>,
+    /// The module the module page shows, by its place in the list.
+    pub module: Option<usize>,
+    /// The applications the data partition holds, or why they could not be
+    /// read.
+    pub applications: Option<Result<Vec<skyward_magisk::apps::App>, String>>,
+    /// The application the application page shows, by its place.
+    pub application: Option<usize>,
+    /// Where KernelSU stands in each slot's boot image, or why the page
+    /// could not read it.
+    pub root: Option<Result<RootStanding, String>>,
+    /// The KMI chosen on the root page, by its place in the ones the build
+    /// carries.
+    pub kmi: usize,
+    /// The slot chosen on the root page, by its place in the list.
+    pub root_slot: usize,
+    /// Patching a boot image, or how that last ended.
+    pub root_job: Option<RootJob>,
 }
 
 impl Default for State {
@@ -281,8 +301,53 @@ impl Default for State {
             skyward_check: SkywardCheck::Idle,
             skyward_job: None,
             traffic: Traffic::default(),
+            modules: None,
+            module: None,
+            applications: None,
+            application: None,
+            root: None,
+            kmi: 0,
+            root_slot: 0,
+            root_job: None,
         }
     }
+}
+
+/// Where KernelSU stands in the boot image of a slot, as the root page
+/// reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RootSlot {
+    /// The slot's letter, `a` or `b`.
+    pub slot: String,
+    /// The partition that holds the image.
+    pub partition: String,
+    /// The wrapper the first start runs is in the image already.
+    pub patched: bool,
+    /// A copy of the stock image is in the downloads folder, to put back.
+    pub stock_kept: bool,
+}
+
+/// What the root page shows of the phone: the kernel the module has to
+/// match, and where each slot's boot image stands.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RootStanding {
+    /// The kernel, as the phone reports it.
+    pub kernel: String,
+    /// The KMI among those the build carries a module for that the kernel
+    /// names, where it names one.
+    pub kmi: Option<String>,
+    pub slots: Vec<RootSlot>,
+}
+
+/// Patching a boot image, or how that last ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RootJob {
+    /// The slot whose image is being written.
+    pub slot: String,
+    /// The stock image is being kept before the patched one is written.
+    pub keeping: bool,
+    /// How it ended: nothing while it is under way.
+    pub outcome: Option<Result<(), String>>,
 }
 
 impl State {

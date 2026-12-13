@@ -38,8 +38,8 @@ use skyward_systems::Who;
 use skyward_ui::app::{
     App, Asked, BackupAt, BackupEnd, BackupEntry, BackupRefusal, ClashChoice, Data, DownloadEnd, Effect, EraseStop, FileKind, FileOp,
     FileRow, FileTask, FsAction, FsRow, Have, Held, ItemEnd, ItemState, JobEnd, Keys, MountFailure, Part, PartKind, PartStop, Place,
-    RenameRefused, Screen, Shot, SkywardEnd, SkywardStage, Target, UsbDrive, UsbLink, Wipe, DATA_OPENING, DATA_PARTITION, DOWNLOADS,
-    INSTALL_UNFINISHED, USB_DRIVE,
+    RenameRefused, RootSlot, RootStanding, Screen, Shot, SkywardEnd, SkywardStage, Target, UsbDrive, UsbLink, Wipe, DATA_OPENING,
+    DATA_PARTITION, DOWNLOADS, INSTALL_UNFINISHED, USB_DRIVE,
 };
 use skyward_ui::fmt::TimeZone;
 use skyward_ui::settings::Keeper;
@@ -1938,6 +1938,69 @@ impl<'a> Pages<'a> {
     fn mounts(&self) -> Result<Vec<skyward_ui::app::MountRow>, String> {
         read_mounts(self.programs).map_err(|e| format!("{e:#}"))
     }
+
+    /// The modules the root keeps, read from the data partition.
+    fn modules(&self) -> Result<Vec<skyward_magisk::modules::Module>, String> {
+        skyward_magisk::modules::scan(Path::new(skyward_magisk::modules::MODULES)).map_err(|e| format!("{e:#}"))
+    }
+
+    /// The applications the data partition holds.
+    fn applications(&self) -> Result<Vec<skyward_magisk::apps::App>, String> {
+        skyward_magisk::apps::scan(&skyward_magisk::apps::Places::phone()).map_err(|e| format!("{e:#}"))
+    }
+
+    /// The application `package` worked on: its place in the list and what
+    /// to do with it, which a package no longer listed is not.
+    fn application_work(
+        &self,
+        package: &str,
+        work: impl Fn(&skyward_magisk::apps::Places, &skyward_magisk::apps::App) -> anyhow::Result<()>,
+    ) -> Result<(), String> {
+        let places = skyward_magisk::apps::Places::phone();
+        let apps = skyward_magisk::apps::scan(&places).map_err(|e| format!("{e:#}"))?;
+        let app = apps.iter().find(|a| a.package == package).ok_or_else(|| format!("{package} is not installed"))
+?;
+        work(&places, app).map_err(|e| format!("{e:#}"))
+    }
+
+    /// The kernel the phone runs, and where KernelSU stands in each slot's
+    /// boot image.
+    fn root_standing(&self) -> Result<RootStanding, String> {
+        let version = fs::read_to_string("/proc/version").map_err(|e| format!("/proc/version: {e}"))?;
+        let kernel = version.split_whitespace().nth(2).unwrap_or_default().to_owned();
+        let kmi = skyward_bootimg::ksu::kmi_of(&kernel).map(str::to_owned);
+        let mut slots = Vec::new();
+        for (letter, name) in [("a", "init_boot_a"), ("b", "init_boot_b")] {
+            let path = Path::new("/dev/block/by-name").join(name);
+            if !path.exists() {
+                continue;
+            }
+            let patched = fs::read(&path).ok().and_then(|bytes| skyward_bootimg::ksu::is_patched(&bytes).ok()).unwrap_or(false);
+            let stock_kept = Path::new(DOWNLOADS).join(format!("{name}_stock.img")).exists();
+            slots.push(RootSlot { slot: letter.to_owned(), partition: name.to_owned(), patched, stock_kept });
+        }
+        Ok(RootStanding { kernel, kmi, slots })
+    }
+
+    /// KernelSU into the boot image of the slot at `at`, with the module
+    /// for `kmi`: the image patched and written back, the stock one kept in
+    /// the downloads folder first where there is not one yet.
+    fn patch_init_boot(&self, at: usize, kmi: &str) -> Result<(), String> {
+        let standing = self.root_standing()?;
+        let slot = standing.slots.get(at).ok_or_else(|| "no boot image is listed there".to_owned())?;
+        let path = Path::new("/dev/block/by-name").join(&slot.partition);
+        let image = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let patched = skyward_bootimg::ksu::patch(&image, kmi).map_err(|e| format!("{e:#}"))?;
+        let downloads = Path::new(DOWNLOADS);
+        if downloads.is_dir() {
+            let stock = downloads.join(format!("{}_stock.img", slot.partition));
+            if !stock.exists() {
+                fs::write(&stock, &image).map_err(|e| format!("{}: {e}", stock.display()))?;
+            }
+        }
+        let mut cursor = std::io::Cursor::new(&patched);
+        skyward_install::image::flash(&mut cursor, patched.len() as u64, &[path], &mut |_, _| {}).map_err(|e| format!("{e:#}"))
+    }
 }
 
 /// What the work under way told since the last turn, each kind of work
@@ -2611,6 +2674,42 @@ impl Pages<'_> {
             }
             Effect::Cancel => self.cancel_install(now)?,
             Effect::ReadMounts => self.app.set_mounts(self.mounts()),
+            Effect::ReadModules => self.app.set_modules(self.modules()),
+            Effect::SetModuleEnabled { id, enabled } => {
+                let outcome = skyward_magisk::modules::set_enabled(Path::new(skyward_magisk::modules::MODULES), &id, enabled);
+                if let Err(e) = &outcome {
+                    skyward_sys::kmsg(&format!("{e:#}"))?;
+                }
+                self.app.set_modules(self.modules());
+            }
+            Effect::SetModuleRemoved { id, removed } => {
+                let outcome = skyward_magisk::modules::set_removed(Path::new(skyward_magisk::modules::MODULES), &id, removed);
+                if let Err(e) = &outcome {
+                    skyward_sys::kmsg(&format!("{e:#}"))?;
+                }
+                self.app.set_modules(self.modules());
+            }
+            Effect::ReadApplications => self.app.set_applications(self.applications()),
+            Effect::UninstallApplication(package) => {
+                let outcome = self.application_work(&package, |places, app| skyward_magisk::apps::uninstall(places, app));
+                if let Err(why) = &outcome {
+                    self.app.report(why, now);
+                }
+                self.app.set_applications(self.applications());
+            }
+            Effect::ClearApplicationData(package) => {
+                let outcome = self.application_work(&package, |places, app| skyward_magisk::apps::clear_data(places, app));
+                if let Err(why) = &outcome {
+                    self.app.report(why, now);
+                }
+                self.app.set_applications(self.applications());
+            }
+            Effect::ReadRoot => self.app.set_root(self.root_standing()),
+            Effect::PatchInitBoot { slot, kmi } => {
+                let outcome = self.patch_init_boot(slot, &kmi);
+                let standing = self.root_standing();
+                self.app.root_ended(outcome, standing, now);
+            }
             Effect::ReadSlots => self.app.set_boot_slots(read_slots()),
             Effect::SetSlot(slot) => self.app.slot_switched(set_slot(slot), now),
             Effect::ReadSystems => self.systems()?.send(systems::Task::Read),

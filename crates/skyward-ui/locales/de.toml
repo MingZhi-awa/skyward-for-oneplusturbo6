@@ -543,6 +543,9 @@ failed = "Screenshot konnte nicht gespeichert werden: {why}"
 not_kept = "Aufbewahrte Screenshots kamen nicht in die Galerie: {why}"
 
 [confirm]
+uninstall = "DEINSTALLIEREN"
+clear_data = "DATEN LÖSCHEN"
+patch = "INSTALLIEREN"
 install = "Zum Installieren schieben"
 repair = "Zum Reparieren schieben"
 change = "Zum Ändern schieben"
@@ -561,6 +564,9 @@ switch_and_reboot = "Zum Wechseln und Neustarten schieben"
 remove = "Zum Entfernen schieben"
 
 [page]
+modules = "Module"
+applications = "Apps"
+root = "KernelSU"
 home = "Startseite"
 wlan = "WLAN"
 decrypt = "Entschlüsseln"
@@ -1381,4 +1387,33 @@ none = "Hier gibt es nichts zu installieren"
 no_usb_drive = "Kein USB-Stick"
 connect_usb_drive = "Schließe einen USB-Stick über OTG an, um seine Dateien hier zu sehen."
 usb_drive_format = "Nutze einen USB-Stick, der mit FAT32 oder exFAT formatiert ist. {why}"
+
+
+[modules]
+none = "Die Root-Lösung hat kein Modul installiert."
+removed = "wird beim nächsten Start entfernt"
+off = "aus"
+on = "an"
+updated = "Update wartet"
+data_closed = "Die Datenpartition ist nicht geöffnet, deshalb lassen sich die Module weder lesen noch ändern."
+enabled = "Startet beim nächsten Start"
+take_away = "Wird beim nächsten Start entfernt"
+
+[applications]
+none = "Die Datenpartition enthält keine Anwendung."
+data_closed = "Die Datenpartition ist nicht geöffnet, deshalb lassen sich die Anwendungen nicht lesen."
+uninstall = "Deinstallieren"
+clear_data = "Daten löschen"
+
+[root]
+what = "KernelSU ist ein Kernelmodul, das ein Wrapper lädt, den der erste Start anstelle von init ausführt. Das Modul muss für die Schnittstelle des Kernels gebaut sein."
+kernel = "Kernel"
+module = "Modul"
+slots = "Boot-Images"
+patched = "mit KernelSU gepatcht"
+stock = "Original"
+unknown_kmi = "ein Kernel, für den hier kein Modul gebaut ist"
+keeping = "Original-Image wird gesichert"
+writing = "Gepatchtes Image wird geschrieben"
+done = "KernelSU ist im Image: der nächste Start führt es aus."
 

@@ -538,6 +538,9 @@ failed = "截图保存失败：{why}"
 not_kept = "暂存的截图未能存入相册：{why}"
 
 [confirm]
+uninstall = "卸载"
+clear_data = "清除数据"
+patch = "安装"
 install = "滑动以安装"
 repair = "滑动以修复"
 change = "滑动以更换"
@@ -556,6 +559,9 @@ switch_and_reboot = "滑动以切换并重启"
 remove = "滑动以删除"
 
 [page]
+modules = "模块"
+applications = "应用"
+root = "KernelSU"
 home = "主页"
 wlan = "WLAN"
 decrypt = "解密"
@@ -1374,4 +1380,33 @@ none = "暂无可安装的文件"
 no_usb_drive = "未连接 U 盘"
 connect_usb_drive = "通过 OTG 连接 U 盘后，将在此显示其中的文件。"
 usb_drive_format = "请使用 FAT32 或 exFAT 格式的 U 盘。{why}"
+
+
+[modules]
+none = "root 没有安装任何模块。"
+removed = "下次启动时移除"
+off = "已停用"
+on = "已启用"
+updated = "有更新在等待"
+data_closed = "数据分区尚未打开，无法读取或更改模块。"
+enabled = "下次启动时运行"
+take_away = "下次启动时移除"
+
+[applications]
+none = "数据分区中没有应用。"
+data_closed = "数据分区尚未打开，无法读取应用。"
+uninstall = "卸载"
+clear_data = "清除数据"
+
+[root]
+what = "KernelSU 是内核模块，由首次启动时代替 init 运行的引导程序载入。模块必须针对内核的接口构建。"
+kernel = "内核"
+module = "模块"
+slots = "启动镜像"
+patched = "已修补 KernelSU"
+stock = "原厂"
+unknown_kmi = "本镜像没有为这个内核构建的模块"
+keeping = "正在保存原厂镜像"
+writing = "正在写入修补后的镜像"
+done = "KernelSU 已在镜像中，下次启动即生效。"
 

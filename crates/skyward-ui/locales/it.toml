@@ -548,6 +548,9 @@ failed = "Impossibile salvare lo screenshot: {why}"
 not_kept = "Impossibile spostare nella galleria gli screenshot conservati: {why}"
 
 [confirm]
+uninstall = "DISINSTALLA"
+clear_data = "CANCELLA DATI"
+patch = "INSTALLA"
 install = "Scorri per installare"
 repair = "Scorri per riparare"
 change = "Scorri per cambiare"
@@ -566,6 +569,9 @@ switch_and_reboot = "Scorri per cambiare e riavviare"
 remove = "Scorri per rimuovere"
 
 [page]
+modules = "Moduli"
+applications = "App"
+root = "KernelSU"
 home = "Home"
 wlan = "Wi-Fi"
 decrypt = "Decripta"
@@ -1388,4 +1394,33 @@ none = "Qui non c'è nulla da installare"
 no_usb_drive = "Nessuna unità USB"
 connect_usb_drive = "Collega un'unità USB tramite OTG per vederne qui i file."
 usb_drive_format = "Usa un'unità USB formattata in FAT32 o exFAT. {why}"
+
+
+[modules]
+none = "Il root non ha installato alcun modulo."
+removed = "rimosso al prossimo avvio"
+off = "disattivato"
+on = "attivato"
+updated = "aggiornamento in attesa"
+data_closed = "La partizione dati non è aperta, quindi i moduli non si possono leggere né cambiare."
+enabled = "Si avvia al prossimo avvio"
+take_away = "Rimosso al prossimo avvio"
+
+[applications]
+none = "La partizione dati non contiene applicazioni."
+data_closed = "La partizione dati non è aperta, quindi le applicazioni non si possono leggere."
+uninstall = "Disinstalla"
+clear_data = "Cancella dati"
+
+[root]
+what = "KernelSU è un modulo del kernel, caricato da un lanciatore che il primo avvio esegue al posto di init. Il modulo deve essere compilato per l'interfaccia del kernel."
+kernel = "Kernel"
+module = "Modulo"
+slots = "Immagini di avvio"
+patched = "modificata con KernelSU"
+stock = "originale"
+unknown_kmi = "un kernel per cui qui non c'è un modulo compilato"
+keeping = "Salvataggio dell'immagine originale"
+writing = "Scrittura dell'immagine modificata"
+done = "KernelSU è nell'immagine: il prossimo avvio lo esegue."
 

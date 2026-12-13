@@ -553,6 +553,9 @@ failed = "Nie udało się zapisać zrzutu ekranu: {why}"
 not_kept = "Zachowane zrzuty ekranu nie trafiły do galerii: {why}"
 
 [confirm]
+uninstall = "ODINSTALUJ"
+clear_data = "WYCZYŚĆ DANE"
+patch = "ZAINSTALUJ"
 install = "Przesuń, aby zainstalować"
 repair = "Przesuń, aby naprawić"
 change = "Przesuń, aby zmienić"
@@ -571,6 +574,9 @@ switch_and_reboot = "Przesuń: przełącz i zrestartuj"
 remove = "Przesuń, aby usunąć"
 
 [page]
+modules = "Moduły"
+applications = "Aplikacje"
+root = "KernelSU"
 home = "Ekran główny"
 wlan = "Wi-Fi"
 decrypt = "Odszyfrowanie"
@@ -1395,4 +1401,33 @@ none = "Brak plików do instalacji"
 no_usb_drive = "Brak dysku USB"
 connect_usb_drive = "Podłącz dysk USB przez OTG, aby zobaczyć tutaj jego pliki."
 usb_drive_format = "Użyj dysku USB sformatowanego jako FAT32 lub exFAT. {why}"
+
+
+[modules]
+none = "Root nie zainstalował żadnego modułu."
+removed = "usunięty przy następnym uruchomieniu"
+off = "wyłączony"
+on = "włączony"
+updated = "czeka aktualizacja"
+data_closed = "Partycja danych nie jest otwarta, więc modułów nie można odczytać ani zmienić."
+enabled = "Uruchamiany przy następnym starcie"
+take_away = "Usunięty przy następnym uruchomieniu"
+
+[applications]
+none = "Partycja danych nie zawiera żadnej aplikacji."
+data_closed = "Partycja danych nie jest otwarta, więc aplikacji nie można odczytać."
+uninstall = "Odinstaluj"
+clear_data = "Wyczyść dane"
+
+[root]
+what = "KernelSU to moduł jądra, ładowany przez program, który pierwsze uruchomienie wykonuje zamiast init. Moduł musi być zbudowany pod interfejs jądra."
+kernel = "Jądro"
+module = "Moduł"
+slots = "Obrazy rozruchowe"
+patched = "zaktualizowany przez KernelSU"
+stock = "fabryczny"
+unknown_kmi = "jądro, dla którego nie ma tu zbudowanego modułu"
+keeping = "Zapisywanie fabrycznego obrazu"
+writing = "Zapisywanie zmodyfikowanego obrazu"
+done = "KernelSU jest w obrazie: wykona go następne uruchomienie."
 

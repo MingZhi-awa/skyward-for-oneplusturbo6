@@ -5,5 +5,7 @@
 mod image;
 mod ramdisk;
 
+pub mod ksu;
+
 pub use image::BootImage;
 pub use ramdisk::{lz4_legacy, Entry, Ramdisk};

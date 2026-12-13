@@ -538,6 +538,9 @@ failed = "截圖儲存失敗：{why}"
 not_kept = "暫存的截圖未能存入相簿：{why}"
 
 [confirm]
+uninstall = "解除安裝"
+clear_data = "清除資料"
+patch = "安裝"
 install = "滑動以安裝"
 repair = "滑動以修復"
 change = "滑動以更換"
@@ -556,6 +559,9 @@ switch_and_reboot = "滑動以切換並重新啟動"
 remove = "滑動以刪除"
 
 [page]
+modules = "模組"
+applications = "應用程式"
+root = "KernelSU"
 home = "主頁"
 wlan = "Wi-Fi"
 decrypt = "解密"
@@ -1374,4 +1380,33 @@ none = "沒有可安裝的檔案"
 no_usb_drive = "未連接 USB 隨身碟"
 connect_usb_drive = "透過 OTG 連接 USB 隨身碟後，將在此顯示其中的檔案。"
 usb_drive_format = "請使用 FAT32 或 exFAT 格式的 USB 隨身碟。{why}"
+
+
+[modules]
+none = "root 沒有安裝任何模組。"
+removed = "下次啟動時移除"
+off = "已停用"
+on = "已啟用"
+updated = "有更新在等待"
+data_closed = "資料分區尚未開啟，無法讀取或變更模組。"
+enabled = "下次啟動時執行"
+take_away = "下次啟動時移除"
+
+[applications]
+none = "資料分區中沒有應用程式。"
+data_closed = "資料分區尚未開啟，無法讀取應用程式。"
+uninstall = "解除安裝"
+clear_data = "清除資料"
+
+[root]
+what = "KernelSU 是核心模組，由首次啟動時代替 init 執行的引導程式載入。模組必須針對核心的介面建置。"
+kernel = "核心"
+module = "模組"
+slots = "啟動映像"
+patched = "已修補 KernelSU"
+stock = "原廠"
+unknown_kmi = "本映像沒有為這個核心建置的模組"
+keeping = "正在保存原廠映像"
+writing = "正在寫入修補後的映像"
+done = "KernelSU 已在映像中，下次啟動即生效。"
 

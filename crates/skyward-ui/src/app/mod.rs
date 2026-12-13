@@ -190,6 +190,19 @@ pub enum Screen {
     /// A network added by hand: its name, how it is protected and its
     /// password, typed on the screen's keyboard.
     WlanAdd,
+    /// The modules the root keeps: their names, versions, and whether the
+    /// next start leaves each of them running.
+    Modules,
+    /// One module, and what to do with it.
+    Module,
+    /// The applications the data partition holds: what each calls itself,
+    /// its version, and the room it takes.
+    Applications,
+    /// One application, and what to do with it.
+    Application,
+    /// KernelSU into the boot image of a slot: the module for the phone's
+    /// kernel, the backup of the stock image, and how it went.
+    Root,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,6 +240,13 @@ pub enum Confirm {
     RemoveSystem,
     /// Install the system the installer holds with the room chosen.
     InstallSystem,
+    /// Take the application the application page shows away.
+    UninstallApp,
+    /// Take that application's data away and leave its apk.
+    ClearApp,
+    /// Install KernelSU into the boot image of the slot the root page
+    /// shows, with the module chosen there.
+    PatchInitBoot,
 }
 
 /// What a control does when touched.
@@ -386,6 +406,21 @@ pub enum Action {
     UpdateSkyward,
     /// Stop downloading the build.
     StopSkywardUpdate,
+    /// Show the module the modules page lists at this place.
+    OpenModule(usize),
+    /// Leave the module the module page shows to start at the next start,
+    /// or keep it from it.
+    ModuleEnabled(bool),
+    /// Have the module the module page shows taken away at the next start,
+    /// or take the ask back.
+    ModuleRemoved(bool),
+    /// Show the application the applications page lists at this place.
+    OpenApplication(usize),
+    /// The module for this KMI, by its place in the ones the build
+    /// carries, is the one the root page patches with.
+    PickKmi(usize),
+    /// The slot whose boot image the root page patches, by its letter.
+    PatchSlot(usize),
     /// A control whose work is not wired up yet; touching it says so.
     Unavailable(&'static str),
 }
@@ -595,6 +630,30 @@ pub enum Effect {
     /// [`App::skyward_ended`].
     UpdateSkyward(Build),
     StopSkywardUpdate,
+    /// Read the modules of the data partition, telling them with
+    /// [`App::set_modules`].
+    ReadModules,
+    /// Leave the module `id` to start at the next start, or keep it from
+    /// it, telling how it went with [`App::modules_changed`].
+    SetModuleEnabled { id: String, enabled: bool },
+    /// Have the module `id` taken away at the next start, or take the ask
+    /// back, telling how it went with [`App::modules_changed`].
+    SetModuleRemoved { id: String, removed: bool },
+    /// Read the applications the data partition holds, telling them with
+    /// [`App::set_applications`].
+    ReadApplications,
+    /// Take the application `package` away, its data too, telling how it
+    /// went with [`App::application_changed`].
+    UninstallApplication(String),
+    /// Take the data of the application `package` away and leave its apk,
+    /// telling how it went with [`App::application_changed`].
+    ClearApplicationData(String),
+    /// Read where KernelSU stands in the boot image of each slot, telling
+    /// it with [`App::set_root`].
+    ReadRoot,
+    /// Install KernelSU into the boot image of the slot `slot`, with the
+    /// module for `kmi`, telling how it goes with [`App::root_ended`].
+    PatchInitBoot { slot: usize, kmi: String },
     /// Merge the update that waits in the slot the phone runs from,
     /// telling how it goes with [`App::set_update`].
     Merge,

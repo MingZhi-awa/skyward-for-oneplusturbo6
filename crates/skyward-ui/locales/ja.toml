@@ -538,6 +538,9 @@ failed = "スクリーンショットを保存できませんでした：{why}"
 not_kept = "一時保存したスクリーンショットをギャラリーに保存できませんでした：{why}"
 
 [confirm]
+uninstall = "アンインストール"
+clear_data = "データを消去"
+patch = "インストール"
 install = "スライドしてインストール"
 repair = "スライドして修復"
 change = "スライドして変更"
@@ -556,6 +559,9 @@ switch_and_reboot = "スライドして切り替えと再起動"
 remove = "スライドして削除"
 
 [page]
+modules = "モジュール"
+applications = "アプリ"
+root = "KernelSU"
 home = "ホーム"
 wlan = "Wi-Fi"
 decrypt = "復号"
@@ -1374,4 +1380,33 @@ none = "インストールできるファイルなし"
 no_usb_drive = "USB ドライブなし"
 connect_usb_drive = "OTG で USB ドライブを接続すると、ここにファイルが表示されます。"
 usb_drive_format = "FAT32 または exFAT でフォーマットした USB ドライブを使用してください。{why}"
+
+
+[modules]
+none = "root はモジュールをインストールしていません。"
+removed = "次回起動時に削除"
+off = "無効"
+on = "有効"
+updated = "更新を待っています"
+data_closed = "データパーティションが開かれていないため、モジュールを読み書きできません。"
+enabled = "次回起動時に開始"
+take_away = "次回起動時に削除"
+
+[applications]
+none = "データパーティションにアプリはありません。"
+data_closed = "データパーティションが開かれていないため、アプリを読み取れません。"
+uninstall = "アンインストール"
+clear_data = "データを消去"
+
+[root]
+what = "KernelSU はカーネルモジュールで、初回起動時に init の代わりに動くランチャーが読み込みます。モジュールはカーネルのインターフェース向けにビルドされている必要があります。"
+kernel = "カーネル"
+module = "モジュール"
+slots = "ブートイメージ"
+patched = "KernelSU でパッチ済み"
+stock = "純正"
+unknown_kmi = "ここにモジュールがないカーネルです"
+keeping = "純正イメージを保存しています"
+writing = "パッチ済みイメージを書き込んでいます"
+done = "KernelSU がイメージに入りました。次回起動で有効になります。"
 

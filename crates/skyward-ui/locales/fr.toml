@@ -548,6 +548,9 @@ failed = "Impossible d’enregistrer la capture\u00A0: {why}"
 not_kept = "Les captures conservées n’ont pas pu aller dans la galerie\u00A0: {why}"
 
 [confirm]
+uninstall = "DÉSINSTALLER"
+clear_data = "EFFACER LES DONNÉES"
+patch = "INSTALLER"
 install = "Glisser pour installer"
 repair = "Glisser pour réparer"
 change = "Glisser pour changer"
@@ -566,6 +569,9 @@ switch_and_reboot = "Glisser pour basculer et redémarrer"
 remove = "Glisser pour supprimer"
 
 [page]
+modules = "Modules"
+applications = "Applis"
+root = "KernelSU"
 home = "Accueil"
 wlan = "Wi-Fi"
 decrypt = "Déchiffrement"
@@ -1388,4 +1394,33 @@ none = "Rien à installer ici"
 no_usb_drive = "Aucune clé USB"
 connect_usb_drive = "Connectez une clé USB via OTG pour voir ses fichiers ici."
 usb_drive_format = "Utilisez une clé USB formatée en FAT32 ou exFAT. {why}"
+
+
+[modules]
+none = "Le root n'a installé aucun module."
+removed = "retiré au prochain démarrage"
+off = "désactivé"
+on = "activé"
+updated = "mise à jour en attente"
+data_closed = "La partition de données n'est pas ouverte : les modules ne peuvent être ni lus ni modifiés."
+enabled = "Démarre au prochain démarrage"
+take_away = "Retiré au prochain démarrage"
+
+[applications]
+none = "La partition de données ne contient aucune application."
+data_closed = "La partition de données n'est pas ouverte : les applications ne peuvent pas être lues."
+uninstall = "Désinstaller"
+clear_data = "Effacer les données"
+
+[root]
+what = "KernelSU est un module du noyau, chargé par un lanceur que le premier démarrage exécute à la place d'init. Le module doit être compilé pour l'interface du noyau."
+kernel = "Noyau"
+module = "Module"
+slots = "Images de démarrage"
+patched = "patchée avec KernelSU"
+stock = "d'origine"
+unknown_kmi = "un noyau pour lequel aucun module n'est compilé ici"
+keeping = "Sauvegarde de l'image d'origine"
+writing = "Écriture de l'image patchée"
+done = "KernelSU est dans l'image : le prochain démarrage l'exécute."
 

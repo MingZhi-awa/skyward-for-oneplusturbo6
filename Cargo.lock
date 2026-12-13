@@ -2468,12 +2468,14 @@ dependencies = [
  "skyward-backup",
  "skyward-binder",
  "skyward-block",
+ "skyward-bootimg",
  "skyward-config",
  "skyward-crypto",
  "skyward-files",
  "skyward-info",
  "skyward-install",
  "skyward-lp",
+ "skyward-magisk",
  "skyward-modules",
  "skyward-mtp",
  "skyward-net",
@@ -2534,6 +2536,7 @@ dependencies = [
  "cpio",
  "libc",
  "lz4_flex 0.14.0",
+ "lzma-rs",
  "tempfile",
 ]
 
@@ -2624,6 +2627,14 @@ dependencies = [
  "anyhow",
  "sha2 0.10.9",
  "zerocopy",
+]
+
+[[package]]
+name = "skyward-magisk"
+version = "0.5.3"
+dependencies = [
+ "anyhow",
+ "tempfile",
 ]
 
 [[package]]
@@ -2788,8 +2799,10 @@ dependencies = [
  "quote",
  "serde",
  "serde_json",
+ "skyward-bootimg",
  "skyward-info",
  "skyward-install",
+ "skyward-magisk",
  "skyward-net",
  "skyward-systems",
  "skyward-vab",

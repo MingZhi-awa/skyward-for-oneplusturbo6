@@ -271,6 +271,43 @@ impl App {
                 self.refresh();
             }
             // All a backup holds is ticked to restore at first.
+            // A module's page shows the module the list showed, and a
+            // switch there has the runtime write or take away the file
+            // beside the module's prop.
+            Action::OpenModule(i) => {
+                self.state.module = Some(i);
+                self.open(Screen::Module);
+            }
+            Action::ModuleEnabled(enabled) => {
+                let id = match (&self.state.modules, self.state.module) {
+                    (Some(Ok(modules)), Some(at)) => modules.get(at).map(|m| m.id.clone()),
+                    _ => None,
+                };
+                if let Some(id) = id {
+                    return vec![Effect::SetModuleEnabled { id, enabled }];
+                }
+            }
+            Action::ModuleRemoved(removed) => {
+                let id = match (&self.state.modules, self.state.module) {
+                    (Some(Ok(modules)), Some(at)) => modules.get(at).map(|m| m.id.clone()),
+                    _ => None,
+                };
+                if let Some(id) = id {
+                    return vec![Effect::SetModuleRemoved { id, removed }];
+                }
+            }
+            Action::OpenApplication(i) => {
+                self.state.application = Some(i);
+                self.open(Screen::Application);
+            }
+            Action::PickKmi(i) => {
+                self.state.kmi = i;
+                self.refresh();
+            }
+            Action::PatchSlot(i) => {
+                self.state.root_slot = i;
+                self.refresh();
+            }
             Action::OpenBackup(i) => {
                 let entry = self.state.backups[i].clone();
                 let parts = entry.held.as_ref().map_or([false; 5], |h| h.parts);
@@ -853,6 +890,36 @@ impl App {
                 self.state.asking_delete = false;
                 self.state.system_pick = None;
                 self.refresh();
+            }
+            Confirm::UninstallApp => {
+                let package = match (&self.state.applications, self.state.application) {
+                    (Some(Ok(apps)), Some(at)) => apps.get(at).map(|a| a.package.clone()),
+                    _ => None,
+                };
+                if let Some(package) = package {
+                    fx.push(Effect::UninstallApplication(package));
+                }
+            }
+            Confirm::ClearApp => {
+                let package = match (&self.state.applications, self.state.application) {
+                    (Some(Ok(apps)), Some(at)) => apps.get(at).map(|a| a.package.clone()),
+                    _ => None,
+                };
+                if let Some(package) = package {
+                    fx.push(Effect::ClearApplicationData(package));
+                }
+            }
+            Confirm::PatchInitBoot => {
+                let partition = match (&self.state.root, self.state.root_slot) {
+                    (Some(Ok(root)), at) => root.slots.get(at).map(|slot| slot.partition.clone()),
+                    _ => None,
+                };
+                if let Some(partition) = partition {
+                    let kmi = skyward_bootimg::ksu::KMIS[self.state.kmi];
+                    self.state.root_job = Some(RootJob { slot: partition, keeping: true, outcome: None });
+                    self.refresh();
+                    fx.push(Effect::PatchInitBoot { slot: self.state.root_slot, kmi: kmi.to_owned() });
+                }
             }
             Confirm::InstallSystem => {
                 if let Install::SystemChoosing(choice) = &self.state.install {

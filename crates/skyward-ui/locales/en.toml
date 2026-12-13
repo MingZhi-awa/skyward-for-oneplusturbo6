@@ -622,6 +622,9 @@ not_kept = "Kept screenshots couldn't go to the gallery: {why}"
 
 # The swipe-to-confirm controls.
 [confirm]
+uninstall = "UNINSTALL"
+clear_data = "CLEAR DATA"
+patch = "INSTALL"
 install = "Slide to install"
 repair = "Slide to repair"
 change = "Slide to change"
@@ -642,6 +645,9 @@ remove = "Slide to remove"
 # What pages are called, both on the rows that open them and in their own
 # titles.
 [page]
+modules = "Modules"
+applications = "Apps"
+root = "KernelSU"
 home = "Home"
 wlan = "Wi-Fi"
 decrypt = "Decrypt"
@@ -1547,4 +1553,33 @@ none = "Nothing here to install"
 no_usb_drive = "No USB drive"
 connect_usb_drive = "Connect a USB drive through OTG to see its files here."
 usb_drive_format = "Use a USB drive formatted as FAT32 or exFAT. {why}"
+
+
+[modules]
+none = "No module was installed by the root."
+removed = "taken away at the next start"
+off = "off"
+on = "on"
+updated = "update waits"
+data_closed = "The data partition is not open, so the modules cannot be read or changed."
+enabled = "Starts at the next start"
+take_away = "Taken away at the next start"
+
+[applications]
+none = "The data partition holds no application."
+data_closed = "The data partition is not open, so the applications cannot be read."
+uninstall = "Uninstall"
+clear_data = "Clear data"
+
+[root]
+what = "KernelSU is a kernel module, loaded by a wrapper the first start runs in the place of init. The module has to be built for the kernel's own interface."
+kernel = "Kernel"
+module = "Module"
+slots = "Boot images"
+patched = "patched with KernelSU"
+stock = "stock"
+unknown_kmi = "a kernel no module here is built for"
+keeping = "Keeping the stock image"
+writing = "Writing the patched image"
+done = "KernelSU is in the image: the next start runs it."
 

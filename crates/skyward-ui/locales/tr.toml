@@ -543,6 +543,9 @@ failed = "Ekran görüntüsü kaydedilemedi: {why}"
 not_kept = "Saklanan ekran görüntüleri galeriye eklenemedi: {why}"
 
 [confirm]
+uninstall = "KALDIR"
+clear_data = "VERİLERİ SİL"
+patch = "KUR"
 install = "Yüklemek için kaydırın"
 repair = "Onarmak için kaydırın"
 change = "Değiştirmek için kaydırın"
@@ -561,6 +564,9 @@ switch_and_reboot = "Geçip yeniden başlatmak için kaydırın"
 remove = "Kaldırmak için kaydırın"
 
 [page]
+modules = "Modüller"
+applications = "Uygulamalar"
+root = "KernelSU"
 home = "Ana sayfa"
 wlan = "Wi-Fi"
 decrypt = "Şifreyi çöz"
@@ -1381,4 +1387,33 @@ none = "Burada yüklenecek bir şey yok"
 no_usb_drive = "USB bellek yok"
 connect_usb_drive = "Dosyalarını burada görmek için OTG ile bir USB bellek bağlayın."
 usb_drive_format = "FAT32 veya exFAT olarak biçimlendirilmiş bir USB bellek kullanın. {why}"
+
+
+[modules]
+none = "Root hiçbir modül kurmadı."
+removed = "sonraki açılışta kaldırılacak"
+off = "kapalı"
+on = "açık"
+updated = "güncelleme bekliyor"
+data_closed = "Veri bölümü açık değil, bu yüzden modüller okunamaz veya değiştirilemez."
+enabled = "Sonraki açılışta başlar"
+take_away = "Sonraki açılışta kaldırılacak"
+
+[applications]
+none = "Veri bölümünde hiçbir uygulama yok."
+data_closed = "Veri bölümü açık değil, bu yüzden uygulamalar okunamaz."
+uninstall = "Kaldır"
+clear_data = "Verileri sil"
+
+[root]
+what = "KernelSU, ilk açılışta init yerine çalışan bir yükleyicinin yüklediği bir çekirdek modülüdür. Modül, çekirdeğin arayüzü için derlenmiş olmalıdır."
+kernel = "Çekirdek"
+module = "Modül"
+slots = "Açılış imajları"
+patched = "KernelSU ile yamalandı"
+stock = "fabrika"
+unknown_kmi = "burada modülü derlenmemiş bir çekirdek"
+keeping = "Fabrika imajı saklanıyor"
+writing = "Yamalı imaj yazılıyor"
+done = "KernelSU imajda: sonraki açılışta çalışır."
 

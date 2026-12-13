@@ -766,3 +766,54 @@ mod tests {
         assert_eq!(lit(&mut app, &f, &i), Some(Stop::Hit(Action::OpenEntry(40))), "back up, the folder left is lit");
     }
 }
+
+/// What the pages show of the root's modules and the applications, read by
+/// the runtime and given back to them.
+impl App {
+    /// The modules the root keeps, or why the data partition would not let
+    /// them be read.
+    pub fn set_modules(&mut self, modules: Result<Vec<skyward_magisk::modules::Module>, String>) {
+        // A module taken away or made to start leaves the page showing the
+        // one at its place, as the list does.
+        if let (Some(at), Ok(modules)) = (self.state.module, &modules)
+            && at >= modules.len()
+        {
+            self.state.module = Some(at).filter(|at| *at < modules.len());
+        }
+        self.state.modules = Some(modules);
+        self.refresh();
+    }
+
+    /// The applications the data partition holds, or why they could not be
+    /// read.
+    pub fn set_applications(&mut self, applications: Result<Vec<skyward_magisk::apps::App>, String>) {
+        if let (Some(at), Ok(apps)) = (self.state.application, &applications)
+            && at >= apps.len()
+        {
+            self.state.application = None;
+        }
+        self.state.applications = Some(applications);
+        self.refresh();
+    }
+
+    /// Where KernelSU stands in each slot's boot image, or why it could not
+    /// be read.
+    pub fn set_root(&mut self, root: Result<RootStanding, String>) {
+        self.state.root = Some(root);
+        self.refresh();
+    }
+
+    /// Patching a boot image ended: where each slot stands now, and how it
+    /// went, which a failure also says in a note.
+    pub fn root_ended(&mut self, outcome: Result<(), String>, standing: Result<RootStanding, String>, now: u64) {
+        if let Some(job) = &mut self.state.root_job {
+            job.keeping = false;
+            job.outcome = Some(outcome.clone());
+        }
+        self.state.root = Some(standing);
+        if let Err(why) = outcome {
+            self.report(&why, now);
+        }
+        self.refresh();
+    }
+}

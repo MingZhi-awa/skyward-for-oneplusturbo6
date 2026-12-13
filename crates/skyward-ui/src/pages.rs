@@ -114,6 +114,11 @@ pub fn render(screen: Screen, cx: &Ctx) -> Frame {
         Screen::WlanPassword => wlan_password(cx),
         Screen::WlanNetwork => wlan_network(cx),
         Screen::WlanAdd => wlan_add(cx),
+        Screen::Modules => modules(cx),
+        Screen::Module => module(cx),
+        Screen::Applications => applications(cx),
+        Screen::Application => application(cx),
+        Screen::Root => root(cx),
     }
 }
 
@@ -142,6 +147,9 @@ pub fn confirm_label(which: Confirm, s: &State) -> (&'static str, bool) {
         Confirm::SwitchSystem => (confirm::SWITCH_AND_REBOOT, false),
         Confirm::RemoveSystem => (confirm::REMOVE, true),
         Confirm::InstallSystem => (confirm::INSTALL, false),
+        Confirm::UninstallApp => (confirm::UNINSTALL, true),
+        Confirm::ClearApp => (confirm::CLEAR_DATA, true),
+        Confirm::PatchInitBoot => (confirm::PATCH, true),
     };
     (s.lang.pick(label), danger)
 }
@@ -1918,6 +1926,9 @@ pub fn advanced(cx: &Ctx) -> Frame {
         Row::new(l.pick(texts::page::FILESYSTEMS)).icon(RED, Icon::Mount),
         Row::new(l.pick(texts::page::LOGS)).icon(ORANGE, Icon::Log),
         Row::new(l.pick(texts::page::UPDATE)).icon(GREEN, Icon::Layers).trail(Trail::Value(update_value(cx))),
+        Row::new(l.pick(texts::page::MODULES)).icon(PURPLE, Icon::Layers).trail(Trail::Arrow),
+        Row::new(l.pick(texts::page::APPLICATIONS)).icon(GREEN, Icon::Gear).trail(Trail::Arrow),
+        Row::new(l.pick(texts::page::ROOT)).icon(RED, Icon::Install).trail(Trail::Arrow),
     ]);
     let out = hits(&tools.rows, &[
         Action::Open(Screen::Files),
@@ -1926,6 +1937,9 @@ pub fn advanced(cx: &Ctx) -> Frame {
         Action::Open(Screen::Filesystems),
         Action::Open(Screen::Logs),
         Action::Open(Screen::Update),
+        Action::Open(Screen::Modules),
+        Action::Open(Screen::Applications),
+        Action::Open(Screen::Root),
     ]);
     Frame::new(t, c, out, l.pick(texts::page::ADVANCED), top)
 }
@@ -3475,6 +3489,248 @@ pub fn unhandled(cx: &Ctx) -> Frame {
     let y = widgets::section(&mut c, t, f, y, l.pick(texts::common::ACTIONS));
     afterwards(&mut c, t, f, l, y, true, &mut out);
     Frame { back: false, ..Frame::new(t, c, out, l.pick(texts::unhandled::TITLE), top) }
+}
+
+/// The modules the root keeps, one row each: what it calls itself, its
+/// version, and whether the next start leaves it running. A row opens the
+/// module's own page.
+pub fn modules(cx: &Ctx) -> Frame {
+    let (t, f, s, l) = (cx.t, cx.f, cx.state, cx.state.lang);
+    let mut c = page(cx);
+    let mut out = Vec::new();
+    let top = t.m.content_top;
+    let title = l.pick(texts::page::MODULES);
+    if s.data != Data::Open {
+        let y = widgets::footnote(&mut c, t, f, top, l.pick(texts::modules::DATA_CLOSED));
+        return Frame::new(t, fit(c, t, y), out, title, top);
+    }
+    let modules = match &s.modules {
+        Some(Ok(modules)) => modules,
+        Some(Err(why)) => {
+            let y = widgets::footnote(&mut c, t, f, top, why);
+            return Frame::new(t, fit(c, t, y), out, title, top);
+        }
+        None => return Frame::new(t, c, out, title, top),
+    };
+    if modules.is_empty() {
+        let y = widgets::footnote(&mut c, t, f, top, l.pick(texts::modules::NONE));
+        return Frame::new(t, fit(c, t, y), out, title, top);
+    }
+    let subs: Vec<String> = modules.iter().map(|m| module_detail(l, m)).collect();
+    let rows: Vec<Row> = modules
+        .iter()
+        .zip(&subs)
+        .map(|(m, sub)| Row::new(&m.name).icon(ORANGE, Icon::Layers).subtitle(sub.as_str()).trail(Trail::Arrow))
+        .collect();
+    let list = widgets::list(&mut c, t, f, top, &rows);
+    let opens: Vec<Action> = (0..rows.len()).map(Action::OpenModule).collect();
+    out.extend(hits(&list.rows, &opens));
+    let y = list.bottom;
+    Frame::new(t, fit(c, t, y), out, title, top)
+}
+
+/// What a module's row says under its name: its version, and what the next
+/// start does with it.
+fn module_detail(l: Lang, m: &skyward_magisk::modules::Module) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(version) = &m.version {
+        parts.push(version.clone());
+    }
+    if m.removed {
+        parts.push(l.pick(texts::modules::REMOVED).to_owned());
+    } else if !m.enabled {
+        parts.push(l.pick(texts::modules::OFF).to_owned());
+    } else if parts.is_empty() {
+        parts.push(l.pick(texts::modules::ON).to_owned());
+    }
+    if m.update {
+        parts.push(l.pick(texts::modules::UPDATED).to_owned());
+    }
+    parts.join(" · ")
+}
+
+/// One module: what it says of itself, and the two files beside its prop
+/// that decide what the next start does with it, a switch each.
+pub fn module(cx: &Ctx) -> Frame {
+    let (t, f, s, l) = (cx.t, cx.f, cx.state, cx.state.lang);
+    let mut c = page(cx);
+    let mut out = Vec::new();
+    let top = t.m.content_top;
+    let title = l.pick(texts::page::MODULES);
+    let Some(Ok(modules)) = &s.modules else {
+        return Frame::new(t, c, out, title, top);
+    };
+    let Some(m) = s.module.and_then(|i| modules.get(i)) else {
+        return Frame::new(t, c, out, title, top);
+    };
+    let about = m.description.clone().unwrap_or_else(|| {
+        let mut facts = vec![m.name.clone()];
+        if let Some(version) = &m.version {
+            facts.push(version.clone());
+        }
+        if let Some(author) = &m.author {
+            facts.push(author.clone());
+        }
+        facts.join(" · ")
+    });
+    let mut y = widgets::paragraph(&mut c, t, f, top, &about);
+    let size = fmt::bytes(m.size);
+    y = widgets::footnote(&mut c, t, f, y, &size);
+    let rows = [
+        Row::new(l.pick(texts::modules::ENABLED)).trail(Trail::Switch(m.enabled)),
+        Row::new(l.pick(texts::modules::TAKE_AWAY)).trail(Trail::Switch(m.removed)),
+    ];
+    let list = widgets::list(&mut c, t, f, y + t.m.card_gap, &rows);
+    out.extend(hits(&list.rows, &[Action::ModuleEnabled(!m.enabled), Action::ModuleRemoved(!m.removed)]));
+    let y = list.bottom;
+    Frame::new(t, fit(c, t, y), out, title, top)
+}
+
+/// The applications the data partition holds, one row each: what it calls
+/// itself, its package and version, and the room it takes. A row opens the
+/// application's own page.
+pub fn applications(cx: &Ctx) -> Frame {
+    let (t, f, s, l) = (cx.t, cx.f, cx.state, cx.state.lang);
+    let mut c = page(cx);
+    let mut out = Vec::new();
+    let top = t.m.content_top;
+    let title = l.pick(texts::page::APPLICATIONS);
+    if s.data != Data::Open {
+        let y = widgets::footnote(&mut c, t, f, top, l.pick(texts::applications::DATA_CLOSED));
+        return Frame::new(t, fit(c, t, y), out, title, top);
+    }
+    let apps = match &s.applications {
+        Some(Ok(apps)) => apps,
+        Some(Err(why)) => {
+            let y = widgets::footnote(&mut c, t, f, top, why);
+            return Frame::new(t, fit(c, t, y), out, title, top);
+        }
+        None => return Frame::new(t, c, out, title, top),
+    };
+    if apps.is_empty() {
+        let y = widgets::footnote(&mut c, t, f, top, l.pick(texts::applications::NONE));
+        return Frame::new(t, fit(c, t, y), out, title, top);
+    }
+    let subs: Vec<String> = apps.iter().map(|a| application_detail(a)).collect();
+    let sizes: Vec<String> = apps.iter().map(|a| fmt::bytes(a.size)).collect();
+    let rows: Vec<Row> = apps
+        .iter()
+        .zip(&subs)
+        .zip(&sizes)
+        .map(|((a, sub), size)| Row::new(&a.label).icon(GREEN, Icon::Gear).subtitle(sub.as_str()).trail(Trail::Value(size.as_str())))
+        .collect();
+    let list = widgets::list(&mut c, t, f, top, &rows);
+    let opens: Vec<Action> = (0..rows.len()).map(Action::OpenApplication).collect();
+    out.extend(hits(&list.rows, &opens));
+    let y = list.bottom;
+    Frame::new(t, fit(c, t, y), out, title, top)
+}
+
+/// What an application's row says under its name: its package, and its
+/// version where it names one.
+fn application_detail(a: &skyward_magisk::apps::App) -> String {
+    match &a.version {
+        Some(version) => format!("{} · {}", a.package, version),
+        None => a.package.clone(),
+    }
+}
+
+/// One application: what it is, the room its files take, and what can be
+/// done with it: its data taken away and it left as installed, or it all
+/// taken away, each behind a swipe.
+pub fn application(cx: &Ctx) -> Frame {
+    let (t, f, s, l) = (cx.t, cx.f, cx.state, cx.state.lang);
+    let mut c = page(cx);
+    let mut out = Vec::new();
+    let top = t.m.content_top;
+    let title = l.pick(texts::page::APPLICATIONS);
+    let Some(Ok(apps)) = &s.applications else {
+        return Frame::new(t, c, out, title, top);
+    };
+    let Some(a) = s.application.and_then(|i| apps.get(i)) else {
+        return Frame::new(t, c, out, title, top);
+    };
+    let about = match &a.version {
+        Some(version) => format!("{} · {}", a.package, version),
+        None => a.package.clone(),
+    };
+    let mut y = widgets::paragraph(&mut c, t, f, top, &about);
+    let size = fmt::bytes(a.size);
+    y = widgets::footnote(&mut c, t, f, y, &size);
+    let rows = [Row::new(l.pick(texts::applications::CLEAR_DATA)).trail(Trail::None)];
+    let list = widgets::list(&mut c, t, f, y + t.m.card_gap, &rows);
+    out.extend(hits(&list.rows, &[Action::Confirm(Confirm::ClearApp)]));
+    let (label, danger) = confirm_label(Confirm::ClearApp, s);
+    let track = widgets::confirm(&mut c, t, f, list.bottom + t.m.card_gap, label, danger, s.confirm);
+    out.push(Hit { rect: track, action: Action::Confirm(Confirm::ClearApp) });
+    let rows = [Row::new(l.pick(texts::applications::UNINSTALL)).trail(Trail::None)];
+    let list = widgets::list(&mut c, t, f, track.y + track.h + t.m.card_gap, &rows);
+    out.extend(hits(&list.rows, &[Action::Confirm(Confirm::UninstallApp)]));
+    let (label, danger) = confirm_label(Confirm::UninstallApp, s);
+    let track = widgets::confirm(&mut c, t, f, list.bottom + t.m.card_gap, label, danger, s.confirm);
+    out.push(Hit { rect: track, action: Action::Confirm(Confirm::UninstallApp) });
+    Frame::new(t, fit(c, t, track.y + track.h), out, title, top)
+}
+
+/// KernelSU into a slot's boot image: the kernel the module has to match,
+/// where each slot's image stands, and the module and the slot chosen,
+/// with a swipe to install.
+pub fn root(cx: &Ctx) -> Frame {
+    let (t, f, s, l) = (cx.t, cx.f, cx.state, cx.state.lang);
+    let mut c = page(cx);
+    let mut out = Vec::new();
+    let top = t.m.content_top;
+    let title = l.pick(texts::page::ROOT);
+    let mut y = widgets::paragraph(&mut c, t, f, top, l.pick(texts::root::WHAT));
+    if let Some(job) = &s.root_job {
+        let heading = match &job.outcome {
+            None if job.keeping => l.pick(texts::root::KEEPING).to_owned(),
+            None => l.pick(texts::root::WRITING).to_owned(),
+            Some(Ok(())) => l.pick(texts::root::DONE).to_owned(),
+            Some(Err(why)) => why.clone(),
+        };
+        let detail = job.slot.clone();
+        let y = widgets::progress_card(&mut c, t, f, y, &heading, &detail, None);
+        return Frame::new(t, fit(c, t, y), out, title, top);
+    }
+    let standing = match &s.root {
+        Some(Ok(standing)) => standing,
+        Some(Err(why)) => {
+            let y = widgets::footnote(&mut c, t, f, y, why);
+            return Frame::new(t, fit(c, t, y), out, title, top);
+        }
+        None => return Frame::new(t, c, out, title, top),
+    };
+    let kmi = standing.kmi.as_deref().unwrap_or(l.pick(texts::root::UNKNOWN_KMI));
+    y = widgets::section_first(&mut c, t, f, y, l.pick(texts::root::KERNEL));
+    let rows = [Row::new(&standing.kernel).subtitle(kmi).trail(Trail::None)];
+    let list = widgets::list(&mut c, t, f, y, &rows);
+    y = widgets::section_first(&mut c, t, f, list.bottom + t.m.card_gap, l.pick(texts::root::MODULE));
+    let kmis: Vec<Row> = skyward_bootimg::ksu::KMIS
+        .iter()
+        .enumerate()
+        .map(|(i, kmi)| Row::new(*kmi).trail(Trail::Check(i == s.kmi)))
+        .collect();
+    let list = widgets::list(&mut c, t, f, y, &kmis);
+    let picks: Vec<Action> = (0..kmis.len()).map(Action::PickKmi).collect();
+    out.extend(hits(&list.rows, &picks));
+    y = widgets::section_first(&mut c, t, f, list.bottom + t.m.card_gap, l.pick(texts::root::SLOTS));
+    let rows: Vec<Row> = standing
+        .slots
+        .iter()
+        .enumerate()
+        .map(|(i, slot)| {
+            let state = if slot.patched { l.pick(texts::root::PATCHED) } else { l.pick(texts::root::STOCK) };
+            Row::new(&slot.partition).subtitle(state).trail(Trail::Check(i == s.root_slot))
+        })
+        .collect();
+    let list = widgets::list(&mut c, t, f, y, &rows);
+    let picks: Vec<Action> = (0..rows.len()).map(Action::PatchSlot).collect();
+    out.extend(hits(&list.rows, &picks));
+    let (label, danger) = confirm_label(Confirm::PatchInitBoot, s);
+    let track = widgets::confirm(&mut c, t, f, list.bottom + t.m.card_gap, label, danger, s.confirm);
+    out.push(Hit { rect: track, action: Action::Confirm(Confirm::PatchInitBoot) });
+    Frame::new(t, fit(c, t, track.y + track.h), out, title, top)
 }
 
 #[cfg(test)]
