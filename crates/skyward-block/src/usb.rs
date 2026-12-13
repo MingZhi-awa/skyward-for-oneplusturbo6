@@ -4,15 +4,31 @@
 
 use crate::mount;
 use anyhow::{bail, Context, Result};
+use std::ffi::CString;
 use std::fs;
+use std::io;
 use std::io::ErrorKind;
-use std::path::{Component, Path};
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Component, Path, PathBuf};
 
 /// Where the kernel lists its disks, each a link to the device it is.
 const SYS_BLOCK: &str = "/sys/block";
 
 /// Where ueventd makes the nodes of disks and partitions.
 const DEV_BLOCK: &str = "/dev/block";
+
+/// Where the kernel lists a disk or a partition by name, with the numbers of
+/// the device it is.
+const SYS_CLASS_BLOCK: &str = "/sys/class/block";
+
+/// Where the recovery's own devtmpfs makes the nodes of disks and
+/// partitions: a recovery runs none of Android's init, so `/dev/block` is a
+/// folder nothing has made, while every disk is a node of its own here.
+const DEV: &str = "/dev";
+
+/// What `seen` holds while a mass storage device is plugged in that the
+/// kernel answers no disk to.
+pub const NO_DISK: &str = "-";
 
 /// The filesystems a USB drive may hold, in the order they are tried, with
 /// what each is mounted with to give names as the drive keeps them: FAT
@@ -31,10 +47,10 @@ pub struct Drive {
 }
 
 impl Drive {
-    /// Whether ueventd has made the nodes of the disk and its partitions,
-    /// which come a moment after the kernel lists them.
+    /// Whether the kernel still lists the disk and its partitions, which it
+    /// does before a node of any of them is made.
     pub fn ready(&self) -> bool {
-        std::iter::once(&self.disk).chain(self.parts.iter().map(|(name, _)| name)).all(|name| Path::new(DEV_BLOCK).join(name).exists())
+        std::iter::once(&self.disk).chain(self.parts.iter().map(|(name, _)| name)).all(|name| listed(name))
     }
 
     /// What to show of the drive, in the order it is tried: its partitions,
@@ -86,6 +102,55 @@ fn drives_in(listed: &Path) -> Result<Vec<Drive>> {
     Ok(found)
 }
 
+/// Whether the kernel lists a disk or a partition by `name`.
+fn listed(name: &str) -> bool {
+    Path::new(SYS_CLASS_BLOCK).join(name).exists()
+}
+
+/// The node of the disk or partition `name`: the one ueventd made under
+/// `/dev/block`, the one devtmpfs made under `/dev`, or one made here from
+/// the numbers the kernel gives it.
+fn node(name: &str) -> Result<PathBuf> {
+    let android = Path::new(DEV_BLOCK).join(name);
+    if android.exists() {
+        return Ok(android);
+    }
+    let plain = Path::new(DEV).join(name);
+    if plain.exists() {
+        return Ok(plain);
+    }
+    let path = Path::new(SYS_CLASS_BLOCK).join(name).join("dev");
+    let text = fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+    let numbers = |field: &str| -> Result<u32> { field.parse().with_context(|| format!("{} holds {text:?}", path.display())) };
+    let (major, minor) = text.trim().split_once(':').with_context(|| format!("{} holds {text:?}", path.display()))?;
+    // A recovery's /dev holds what it needs made; a folder that cannot be
+    // made is no matter until the node below fails.
+    let _ = fs::create_dir_all(DEV_BLOCK);
+    let at = CString::new(android.as_os_str().as_bytes()).context("the node's path holds no nought")?;
+    // SAFETY: `at` is the path of the node to make, and the numbers are the
+    // device's own.
+    let failed = unsafe { libc::mknod(at.as_ptr(), libc::S_IFBLK | 0o600, libc::makedev(numbers(major)?, numbers(minor)?)) };
+    if failed != 0 {
+        return Err(io::Error::last_os_error()).with_context(|| format!("make the node of {name} at {}", android.display()));
+    }
+    Ok(android)
+}
+
+/// Whether the port holds something that calls itself a mass storage device
+/// while no disk answers to it: a drive whose driver the kernel has not
+/// loaded, or one it has not made a disk of yet.
+pub fn storage_seen() -> bool {
+    seen_in(Path::new("/sys/bus/usb/devices"))
+}
+
+fn seen_in(listed: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(listed) else { return false };
+    entries.flatten().any(|entry| {
+        let class = entry.path().join("bInterfaceClass");
+        fs::read_to_string(class).is_ok_and(|text| text.trim().eq_ignore_ascii_case("08"))
+    })
+}
+
 /// Whether a disk's device hangs from a USB bus, `usb1` and the like, as a
 /// drive plugged into the port does; the phone's own storage hangs from
 /// its UFS controller.
@@ -128,7 +193,7 @@ pub fn mount(drive: &Drive, at: &Path) -> Result<(String, &'static str)> {
     fs::create_dir_all(at).with_context(|| format!("create {}", at.display()))?;
     let mut tried = Vec::new();
     for name in drive.candidates() {
-        let device = Path::new(DEV_BLOCK).join(name);
+        let device = node(name)?;
         for (filesystem, own) in FILESYSTEMS {
             let options: Vec<String> = ["ro", "nosuid", "nodev", "noexec", own].map(str::to_string).into();
             match mount::mount(&device, at, filesystem, &options) {

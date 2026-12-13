@@ -577,7 +577,17 @@ fn look_for_drive(plugged: &mut Option<Plugged>, seen: &mut Option<String>) -> R
         return Ok(Some(None));
     }
     let Some(drive) = found else {
-        *seen = None;
+        // Something on the port calls itself a mass storage device while the
+        // kernel lists no disk for it: its driver is not loaded, or the disk
+        // has not been made yet. Said once, not once a second.
+        if usb::storage_seen() {
+            if seen.as_deref() != Some(usb::NO_DISK) {
+                skyward_sys::kmsg("a USB mass storage device is plugged in, and the kernel lists no disk for it")?;
+                *seen = Some(usb::NO_DISK.to_string());
+            }
+        } else {
+            *seen = None;
+        }
         return Ok(None);
     };
     if seen.as_deref() != Some(drive.disk.as_str()) {
